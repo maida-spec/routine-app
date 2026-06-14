@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0E1116">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Routine">
+<link rel="manifest" href="manifest.json">
+<title>Routine</title>
+<style>
+  :root{
+    --bg:#0E1116;
+    --card:#1A2028;
+    --card-border:#262E38;
+    --text:#EDF1F4;
+    --muted:#7C8896;
+    --coral:#FF8A4C;
+    --teal:#4FD1C5;
+    --danger:#3a4250;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,'SF Pro Display',system-ui,sans-serif;
+    overscroll-behavior:none;
+    padding-bottom:calc(180px + env(safe-area-inset-bottom, 0px));
+  }
+  .wrap{max-width:480px;margin:0 auto;padding:0 20px;}
+
+  /* HEADER */
+  header.top{
+    padding:env(safe-area-inset-top,20px) 20px 8px;
+    display:flex;justify-content:space-between;align-items:flex-start;
+    max-width:480px;margin:0 auto;
+  }
+  header.top .date-block .day{
+    font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:600;
+  }
+  header.top .date-block .date{
+    font-size:26px;font-weight:800;letter-spacing:-0.02em;margin-top:2px;
+  }
+  .streak{
+    display:flex;align-items:center;gap:6px;
+    background:var(--card);border:1px solid var(--card-border);
+    border-radius:999px;padding:8px 14px;
+    font-weight:800;font-size:15px;
+  }
+  .streak .flame{font-size:16px;filter:saturate(1.3);}
+
+  /* HERO RING */
+  .hero{
+    display:flex;flex-direction:column;align-items:center;
+    padding:18px 0 8px;
+  }
+  .ring-wrap{position:relative;width:172px;height:172px;}
+  .ring-wrap svg{transform:rotate(-90deg);width:100%;height:100%;}
+  .ring-bg{stroke:var(--card-border);}
+  .ring-fill{
+    stroke:url(#ringGrad);
+    stroke-linecap:round;
+    transition:stroke-dashoffset .5s cubic-bezier(.4,0,.2,1);
+  }
+  .ring-center{
+    position:absolute;top:0;left:0;width:100%;height:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .ring-center .num{font-size:40px;font-weight:800;letter-spacing:-0.03em;}
+  .ring-center .lbl{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:2px;}
+  .hero .msg{margin-top:14px;font-size:14px;color:var(--muted);text-align:center;padding:0 30px;font-weight:500;}
+
+  /* SELECTED DAY (non-today) BANNER */
+  .day-banner{
+    display:none;align-items:center;justify-content:space-between;
+    background:var(--card);border:1px solid var(--card-border);
+    border-radius:14px;padding:12px 16px;margin:14px 0;font-size:14px;
+  }
+  .day-banner.show{display:flex;}
+  .day-banner button{
+    background:var(--coral);color:#1A0F05;border:none;border-radius:999px;
+    padding:8px 14px;font-size:12px;font-weight:800;letter-spacing:.05em;
+  }
+
+  /* CHECKLIST */
+  .list{display:flex;flex-direction:column;gap:10px;margin-top:8px;margin-bottom:20px;}
+  .item{
+    background:var(--card);border:1px solid var(--card-border);
+    border-radius:16px;padding:16px;
+    display:flex;align-items:center;gap:14px;
+    transition:border-color .2s, background .2s;
+  }
+  .item.done{border-color:var(--teal);background:linear-gradient(135deg, rgba(79,209,197,.10), rgba(255,138,76,.06));}
+  .item .ico{
+    width:42px;height:42px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;background:rgba(255,255,255,.04);flex-shrink:0;
+  }
+  .item .info{flex:1;}
+  .item .info .t{font-size:15px;font-weight:700;}
+  .item .info .s{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4;}
+  .check{
+    width:28px;height:28px;border-radius:50%;border:2px solid var(--card-border);
+    flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    transition:all .2s;
+  }
+  .item.done .check{background:var(--teal);border-color:var(--teal);}
+  .check svg{width:14px;height:14px;opacity:0;transition:opacity .15s;}
+  .item.done .check svg{opacity:1;}
+
+  /* SPORT OPTIONS */
+  .sport-opts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+  .sport-opts.hide{display:none;}
+  .item.expanded{flex-direction:column;align-items:stretch;}
+  .item.expanded .row1{display:flex;align-items:center;gap:14px;}
+  .opt{
+    flex:1;min-width:70px;text-align:center;
+    background:rgba(255,255,255,.04);border:1px solid var(--card-border);
+    border-radius:10px;padding:9px 6px;font-size:12.5px;font-weight:700;color:var(--muted);
+  }
+  .opt.active{background:var(--coral);color:#1A0F05;border-color:var(--coral);}
+
+  /* NAV */
+  nav.tabbar{
+    position:fixed;bottom:0;left:0;right:0;
+    background:rgba(26,32,40,.92);backdrop-filter:blur(14px);
+    border-top:1px solid var(--card-border);
+    padding:10px 20px env(safe-area-inset-bottom,10px);
+    display:flex;justify-content:center;gap:8px;
+  }
+  nav.tabbar .navwrap{max-width:480px;width:100%;display:flex;gap:8px;}
+  .tab{
+    flex:1;text-align:center;padding:10px;border-radius:12px;
+    font-size:13px;font-weight:700;color:var(--muted);
+    display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .tab.active{background:rgba(255,255,255,.06);color:var(--text);}
+
+  /* HISTORY */
+  .view{display:none;}
+  .view.active{display:block;}
+  .month-nav{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 0 8px;
+  }
+  .month-nav .title{font-size:20px;font-weight:800;text-transform:capitalize;}
+  .month-nav button{
+    width:36px;height:36px;border-radius:50%;border:1px solid var(--card-border);
+    background:var(--card);color:var(--text);font-size:16px;font-weight:700;
+  }
+  .grid-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px;}
+  .grid-week .wd{text-align:center;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
+  .grid-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px;}
+  .cell{
+    aspect-ratio:1;border-radius:11px;border:1px solid var(--card-border);
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;position:relative;color:var(--text);
+  }
+  .cell.empty{border-color:transparent;}
+  .cell.future{color:var(--muted);opacity:.4;}
+  .cell.today{box-shadow:0 0 0 2px var(--coral) inset;}
+  .legend{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:20px;font-size:11.5px;color:var(--muted);font-weight:600;}
+  .legend .sw{width:14px;height:14px;border-radius:5px;display:inline-block;margin-right:5px;vertical-align:middle;border:1px solid var(--card-border);}
+  .stats{display:flex;gap:10px;margin-top:18px;}
+  .stat{flex:1;background:var(--card);border:1px solid var(--card-border);border-radius:14px;padding:14px;text-align:center;}
+  .stat .v{font-size:22px;font-weight:800;}
+  .stat .l{font-size:11px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="date-block">
+    <div class="day" id="hdrDay">—</div>
+    <div class="date" id="hdrDate">—</div>
+  </div>
+  <div class="streak"><span class="flame">🔥</span><span id="streakNum">0</span></div>
+</header>
+
+<div class="wrap">
+
+  <!-- TODAY VIEW -->
+  <section class="view active" id="view-today">
+    <div class="hero">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 172 172">
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#4FD1C5"/>
+              <stop offset="100%" stop-color="#FF8A4C"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="86" cy="86" r="76" stroke-width="12" fill="none"/>
+          <circle class="ring-fill" id="ringFill" cx="86" cy="86" r="76" stroke-width="12" fill="none"
+                  stroke-dasharray="477.5" stroke-dashoffset="477.5"/>
+        </svg>
+        <div class="ring-center">
+          <div class="num" id="ringNum">0/5</div>
+          <div class="lbl">aujourd'hui</div>
+        </div>
+      </div>
+      <div class="msg" id="heroMsg">Coche tes habitudes du jour, une à une.</div>
+    </div>
+
+    <div class="day-banner" id="dayBanner">
+      <span id="dayBannerText"></span>
+      <button id="backToday">Aujourd'hui</button>
+    </div>
+
+    <div class="list" id="checklist"></div>
+    <div style="height:240px;"></div>
+  </section>
+
+  <!-- HISTORY VIEW -->
+  <section class="view" id="view-history">
+    <div class="month-nav">
+      <button id="prevMonth">‹</button>
+      <div class="title" id="monthTitle">—</div>
+      <button id="nextMonth">›</button>
+    </div>
+    <div class="grid-week">
+      <div class="wd">L</div><div class="wd">M</div><div class="wd">M</div>
+      <div class="wd">J</div><div class="wd">V</div><div class="wd">S</div><div class="wd">D</div>
+    </div>
+    <div class="grid-days" id="calGrid"></div>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--card)"></span>0/5</span>
+      <span><span class="sw" style="background:rgba(255,138,76,.45)"></span>partiel</span>
+      <span><span class="sw" style="background:linear-gradient(135deg,var(--teal),var(--coral))"></span>5/5</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="statPerfect">0</div><div class="l">jours parfaits</div></div>
+      <div class="stat"><div class="v" id="statAvg">0%</div><div class="l">moyenne du mois</div></div>
+    </div>
+  </section>
+
+</div>
+
+<nav class="tabbar">
+  <div class="navwrap">
+    <div class="tab active" data-view="today" id="tabToday">📋 Aujourd'hui</div>
+    <div class="tab" data-view="history" id="tabHistory">📅 Historique</div>
+  </div>
+</nav>
+
+<script>
+/* ---------- CONFIG ---------- */
+const ITEMS = [
+  {key:'sleep',     icon:'😴', title:'Sommeil',      sub:'Une nuit de qualité, suffisamment longue.'},
+  {key:'breakfast', icon:'🍳', title:'Petit-déjeuner', sub:'Protéiné, sans glucides rapides, riche en fibres.'},
+  {key:'lunch',     icon:'🥗', title:'Déjeuner',      sub:'Protéiné, sans glucides, riche en fibres.'},
+  {key:'dinner',    icon:'🥦', title:'Dîner',         sub:'Léger, protéiné, sans glucides, riche en fibres.'},
+  {key:'sport',     icon:'🏋️', title:'Sport',         sub:'Choisis le type de séance du jour.'}
+];
+const SPORT_OPTS = [
+  {key:'muscu', label:'Muscu'},
+  {key:'cardio', label:'Cardio'},
+  {key:'both', label:'Les deux'},
+  {key:'rest', label:'Repos'}
+];
+const WEEKDAYS_LONG = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const STORAGE_KEY = 'routine_longevite_data_v1';
+
+/* ---------- HELPERS ---------- */
+function pad(n){return n.toString().padStart(2,'0');}
+function isoDate(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
+function todayIso(){return isoDate(new Date());}
+function loadAll(){
+  try{return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};}catch(e){return {};}
+}
+function saveAll(data){localStorage.setItem(STORAGE_KEY, JSON.stringify(data));}
+function getDay(iso){
+  const all = loadAll();
+  return all[iso] || {sleep:false, breakfast:false, lunch:false, dinner:false, sport:null};
+}
+function setDay(iso, key, value){
+  const all = loadAll();
+  if(!all[iso]) all[iso] = {sleep:false, breakfast:false, lunch:false, dinner:false, sport:null};
+  all[iso][key] = value;
+  saveAll(all);
+}
+function completionCount(day){
+  let c = 0;
+  if(day.sleep) c++;
+  if(day.breakfast) c++;
+  if(day.lunch) c++;
+  if(day.dinner) c++;
+  if(day.sport) c++;
+  return c;
+}
+
+/* ---------- STATE ---------- */
+let state = {
+  selectedDate: todayIso(),
+  historyYear: new Date().getFullYear(),
+  historyMonth: new Date().getMonth(), // 0-11
+  expandedSport: false
+};
+
+/* ---------- HEADER ---------- */
+function renderHeader(){
+  const now = new Date();
+  document.getElementById('hdrDay').textContent = WEEKDAYS_LONG[now.getDay()];
+  document.getElementById('hdrDate').textContent =
+    `${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('streakNum').textContent = computeStreak();
+}
+
+function computeStreak(){
+  const all = loadAll();
+  let streak = 0;
+  let d = new Date();
+  // si aujourd'hui pas encore complet, on commence à compter depuis hier
+  if(completionCount(getDay(isoDate(d))) < 5){
+    d.setDate(d.getDate()-1);
+  }
+  while(true){
+    const iso = isoDate(d);
+    const day = all[iso];
+    if(day && completionCount(day) === 5){
+      streak++;
+      d.setDate(d.getDate()-1);
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+/* ---------- TODAY VIEW ---------- */
+function renderToday(){
+  const iso = state.selectedDate;
+  const day = getDay(iso);
+  const count = completionCount(day);
+
+  // ring
+  const circumference = 2 * Math.PI * 76;
+  const offset = circumference - (count/5)*circumference;
+  document.getElementById('ringFill').setAttribute('stroke-dasharray', circumference.toFixed(1));
+  document.getElementById('ringFill').setAttribute('stroke-dashoffset', offset.toFixed(1));
+  document.getElementById('ringNum').textContent = `${count}/5`;
+
+  // message
+  const msgs = [
+    "On commence en douceur, une case à la fois 💪",
+    "C'est parti, continue comme ça !",
+    "Bon rythme, encore deux étapes.",
+    "Presque parfait, plus qu'une !",
+    "Journée parfaite ! Bravo 🔥"
+  ];
+  document.getElementById('heroMsg').textContent = msgs[count];
+
+  // banner si ce n'est pas aujourd'hui
+  const banner = document.getElementById('dayBanner');
+  if(iso !== todayIso()){
+    const d = new Date(iso + 'T00:00:00');
+    banner.classList.add('show');
+    document.getElementById('dayBannerText').textContent =
+      `${WEEKDAYS_LONG[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  } else {
+    banner.classList.remove('show');
+  }
+
+  // checklist
+  const list = document.getElementById('checklist');
+  list.innerHTML = '';
+  ITEMS.forEach(item=>{
+    const el = document.createElement('div');
+    const isSport = item.key === 'sport';
+    const isDone = isSport ? !!day.sport : !!day[item.key];
+    el.className = 'item' + (isDone ? ' done' : '') + (isSport && state.expandedSport ? ' expanded' : '');
+
+    let inner = `
+      <div class="row1">
+        <div class="ico">${item.icon}</div>
+        <div class="info">
+          <div class="t">${item.title}</div>
+          <div class="s">${isSport && day.sport ? SPORT_OPTS.find(o=>o.key===day.sport).label : item.sub}</div>
+        </div>
+        <div class="check">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#0E1116" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>`;
+
+    if(isSport){
+      inner += `<div class="sport-opts ${state.expandedSport ? '' : 'hide'}">`;
+      SPORT_OPTS.forEach(o=>{
+        inner += `<div class="opt ${day.sport===o.key ? 'active':''}" data-sport="${o.key}">${o.label}</div>`;
+      });
+      inner += `</div>`;
+    }
+
+    el.innerHTML = inner;
+
+    if(isSport){
+      el.querySelector('.row1').addEventListener('click', ()=>{
+        state.expandedSport = !state.expandedSport;
+        renderToday();
+        if(state.expandedSport){
+          setTimeout(()=>{
+            const sportEl = document.querySelector('.item.expanded');
+            if(sportEl) sportEl.scrollIntoView({behavior:'smooth', block:'end'});
+          }, 50);
+        }
+      });
+      el.querySelectorAll('.opt').forEach(opt=>{
+        opt.addEventListener('click', (e)=>{
+          e.stopPropagation();
+          const key = opt.dataset.sport;
+          const newVal = day.sport === key ? null : key;
+          setDay(iso, 'sport', newVal);
+          renderHeader();
+          renderToday();
+        });
+      });
+    } else {
+      el.addEventListener('click', ()=>{
+        setDay(iso, item.key, !day[item.key]);
+        renderHeader();
+        renderToday();
+      });
+    }
+
+    list.appendChild(el);
+  });
+}
+
+document.getElementById('backToday').addEventListener('click', ()=>{
+  state.selectedDate = todayIso();
+  state.expandedSport = false;
+  renderToday();
+});
+
+/* ---------- HISTORY VIEW ---------- */
+function renderHistory(){
+  const y = state.historyYear, m = state.historyMonth;
+  document.getElementById('monthTitle').textContent = `${MONTHS[m]} ${y}`;
+
+  const firstOfMonth = new Date(y, m, 1);
+  // lundi = 0 ... dimanche = 6
+  let startOffset = (firstOfMonth.getDay() + 6) % 7;
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  for(let i=0;i<startOffset;i++){
+    const cell = document.createElement('div');
+    cell.className = 'cell empty';
+    grid.appendChild(cell);
+  }
+
+  const todayI = todayIso();
+  let perfectDays = 0, totalCompletion = 0, daysWithData = 0;
+
+  for(let d=1; d<=daysInMonth; d++){
+    const dateObj = new Date(y, m, d);
+    const iso = isoDate(dateObj);
+    const day = getDay(iso);
+    const count = completionCount(day);
+    const isFuture = iso > todayI;
+
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    if(iso === todayI) cell.classList.add('today');
+    if(isFuture) cell.classList.add('future');
+
+    if(!isFuture){
+      if(count === 5){
+        cell.style.background = 'linear-gradient(135deg, var(--teal), var(--coral))';
+        cell.style.color = '#0E1116';
+        perfectDays++;
+      } else if(count > 0){
+        cell.style.background = `rgba(255,138,76,${0.12 + count*0.10})`;
+      }
+      if(localStorage.getItem(STORAGE_KEY) && JSON.parse(localStorage.getItem(STORAGE_KEY))[iso]){
+        totalCompletion += count;
+        daysWithData++;
+      }
+    }
+
+    cell.textContent = d;
+    cell.addEventListener('click', ()=>{
+      if(isFuture) return;
+      state.selectedDate = iso;
+      state.expandedSport = false;
+      switchView('today');
+      renderToday();
+    });
+    grid.appendChild(cell);
+  }
+
+  document.getElementById('statPerfect').textContent = perfectDays;
+  const avg = daysWithData ? Math.round((totalCompletion/(daysWithData*5))*100) : 0;
+  document.getElementById('statAvg').textContent = `${avg}%`;
+}
+
+document.getElementById('prevMonth').addEventListener('click', ()=>{
+  state.historyMonth--;
+  if(state.historyMonth < 0){state.historyMonth = 11; state.historyYear--;}
+  renderHistory();
+});
+document.getElementById('nextMonth').addEventListener('click', ()=>{
+  state.historyMonth++;
+  if(state.historyMonth > 11){state.historyMonth = 0; state.historyYear++;}
+  renderHistory();
+});
+
+/* ---------- NAV ---------- */
+function switchView(view){
+  document.getElementById('view-today').classList.toggle('active', view==='today');
+  document.getElementById('view-history').classList.toggle('active', view==='history');
+  document.getElementById('tabToday').classList.toggle('active', view==='today');
+  document.getElementById('tabHistory').classList.toggle('active', view==='history');
+}
+document.getElementById('tabToday').addEventListener('click', ()=>{switchView('today'); renderToday();});
+document.getElementById('tabHistory').addEventListener('click', ()=>{switchView('history'); renderHistory();});
+
+/* ---------- INIT ---------- */
+renderHeader();
+renderToday();
+renderHistory();
+
+/* ---------- SERVICE WORKER (mode hors-ligne) ---------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>

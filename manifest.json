@@ -1,0 +1,10 @@
+{
+  "name": "Routine Longévité",
+  "short_name": "Routine",
+  "description": "Suivi quotidien de ta routine sommeil, alimentation et sport.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0E1116",
+  "theme_color": "#0E1116",
+  "orientation": "portrait"
+}
